@@ -1,0 +1,133 @@
+# Auto Sub Resume
+
+Paste a job description and get a resume tailored to that job, as a Word file.
+
+- **Your profile is set up once.** Paste it, check it, and it's remembered. You can keep several, for example "IT" and "Electrical".
+- **The AI never makes things up.** It uses only what's in your profile. It checks its own work like a recruiter, scores the match, and lists what the job asks for that your resume doesn't show. If you actually have one of those things, type one line and it adds it properly.
+- **Optional cover letter.** Write a few notes in your own words, and it writes the letter.
+- **Optional GitHub history.** One button saves each application to your private GitHub repo.
+- **Runs on your own computer.** Your profile and keys stay with you.
+
+---
+
+## Before you start (one time, about 10 minutes)
+
+### 1. Get a free AI key (Google Gemini)
+
+1. Go to **[aistudio.google.com/apikey](https://aistudio.google.com/apikey)** and sign in with a Google account.
+2. Click **Create API key** and copy it.
+
+That's free, with no credit card. The free plan allows a limited number of requests per day, which is enough for a few resumes a day. Each resume uses 2–5 requests.
+
+> **Prefer Claude or ChatGPT?** They're paid, pay-as-you-go, and usually cost cents per resume. Get a key at [console.anthropic.com](https://console.anthropic.com/settings/keys) (Claude) or [platform.openai.com](https://platform.openai.com/api-keys) (ChatGPT), and choose that provider in Settings.
+>
+> **Privacy note:** on Gemini's *free* plan, Google may use what you send to improve its products. The paid options don't train on your data by default.
+
+### 2. Make sure Python is installed
+
+- **Mac:** usually already there. If the start file says Python is missing, install it from [python.org/downloads](https://www.python.org/downloads/).
+- **Windows:** install it from [python.org/downloads](https://www.python.org/downloads/) and **tick "Add Python to PATH"** during setup.
+
+Python 3.9 or newer works.
+
+### 3. Download Auto Sub Resume
+
+On the project's GitHub page, click **Code → Download ZIP**, then unzip it somewhere easy to find, like your Documents folder.
+
+---
+
+## Start it
+
+- **Mac:** double-click **`start.command`**.
+  The first time, macOS may say it's from an unidentified developer. Right-click the file, choose **Open**, then click **Open** again. You only need to do this once.
+- **Windows:** double-click **`start.bat`**.
+
+The first start takes about a minute while it sets itself up. Then your browser opens Auto Sub Resume.
+**Keep the small black window open while you use it.** Close it when you're done.
+
+## First-time setup in the app
+
+1. **Settings:** paste your AI key, click **Check key**, then **choose a folder** for your resumes and click **Save settings**.
+2. **Profiles → New profile:**
+   - Click **Copy prompt** and paste it into ChatGPT, or any AI that knows you. You can also skip this and paste your current resume's text.
+   - Paste its answer back, give the profile a name, and click **Read my profile**.
+   - **Check everything on the sheet** and fix anything that's wrong. The app only ever uses what's written there.
+   - Click **Save profile**.
+
+## Making a resume
+
+1. **New resume:** pick a profile and paste the job description.
+2. Optional: turn on **Add a cover letter** and add a few notes, or turn on **Allow 2 pages**.
+3. Click **Generate resume** and wait about 30–60 seconds.
+4. Check the preview, the **match score**, and the list of **what the job asks for that isn't on your resume**.
+   - Have one of those things? Type it in one line, then click **Update resume**.
+5. Click **Open in Word**, give it a final read, and send it.
+
+Files are named like `Company – Role.docx` and saved in the folder you chose.
+
+---
+
+## Optional: Save to GitHub
+
+This keeps a history of every application (resume, cover letter, job description and score) in a **private** repo on your GitHub. No Git commands are needed; it's one button.
+
+1. Go to GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+2. Name it "Auto Sub Resume" and pick an expiration date.
+3. Under **Repository access**, choose one of:
+   - **All repositories**: the app can then create the private repo for you on the first save.
+   - **Only select repositories**: create an empty **private** repo named `auto-sub-resume-history` on GitHub first (tick "Add a README file"), then select it here.
+4. Under **Permissions → Repository permissions**, set:
+   - **Contents: Read and write** (required)
+   - **Administration: Read and write** (only if you chose "All repositories", so the app can create the repo)
+5. Click **Generate token** and copy it. Paste it into the app's **Settings → GitHub token**.
+
+Each **Save to GitHub** click creates one commit, with a message listing the match score, what the AI changed, what's still missing, and your own note.
+
+> Treat tokens and keys like passwords: never share or post them. If one leaks, delete it on the website and make a new one.
+
+---
+
+## Where your things are kept
+
+| What | Where |
+|---|---|
+| Your resumes and cover letters | The folder you chose in Settings |
+| Your profiles, settings and keys | The `data/` folder inside Auto Sub Resume, only on your computer and never uploaded (it's in `.gitignore`) |
+| GitHub history (optional) | Your private repo on GitHub |
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "didn't accept your key" | Copy the key again in Settings, or create a new one |
+| "reached the usage limit" | The free Gemini plan has a daily limit. Try again later, or switch provider |
+| "doesn't know that model" | Settings → **Check key** → pick a model from the list |
+| Page says it can't reach Auto Sub Resume | The black window was closed. Double-click the start file again |
+| Dates don't line up on the right in the Mac preview | That's only the quick preview. Open the file in Word, Pages or Google Docs |
+
+---
+
+## For developers
+
+| File | What it does |
+|---|---|
+| `autosubresume/ai.py` | The **only** file that talks to an AI (Gemini, Claude, OpenAI), using plain HTTPS |
+| `autosubresume/profiles.py` | The profile prompt, reading pasted text, merging, and saving profiles |
+| `autosubresume/tailor.py` | The resume writer: write → review → improve, plus "I have this" updates and cover letters |
+| `autosubresume/schemas.py` | The exact shape of every AI answer |
+| `autosubresume/docx_writer.py` | The Word template (edit `STYLE` to change the look) |
+| `autosubresume/github_save.py` | The "Save to GitHub" button (GitHub's web API, one commit per save) |
+| `autosubresume/server.py` | The local server behind the page (127.0.0.1 only, secret per-session key) |
+| `web/` | The page: `index.html`, `style.css`, `app.js` |
+| `tests/` | Offline tests with a fake AI and a fake GitHub |
+
+Run the tests (free, no keys or internet needed):
+```bash
+python3 -m unittest discover tests -v
+```
+
+Run from a terminal instead of the start file:
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m autosubresume
+```

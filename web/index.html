@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto Sub Resume</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark">A</span><span>Auto Sub Resume</span></div>
+    <nav class="tabs">
+      <button class="tab active" data-view="create">New resume</button>
+      <button class="tab" data-view="profiles">Profiles</button>
+      <button class="tab" data-view="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ NEW RESUME ============ -->
+    <section id="view-create" class="view">
+      <div id="setup" class="card setup hidden">
+        <h2>Welcome! Three quick steps before your first resume</h2>
+        <ol class="checklist">
+          <li id="chk-key"><span class="dot"></span><div><b>Add your AI key</b><small>Gemini is free: it takes 2 minutes.</small></div><button class="btn small" data-goto="settings">Open Settings</button></li>
+          <li id="chk-folder"><span class="dot"></span><div><b>Choose where your files are saved</b><small>Any folder on your computer.</small></div><button class="btn small" data-goto="settings">Choose folder</button></li>
+          <li id="chk-profile"><span class="dot"></span><div><b>Create your profile</b><small>Paste it once; it's remembered.</small></div><button class="btn small" data-goto="profiles">Create profile</button></li>
+        </ol>
+      </div>
+
+      <div id="form" class="card form">
+        <h1>New resume</h1>
+        <p class="lead">Paste a job description. You'll get a tailored resume as a Word file.</p>
+
+        <label class="field">
+          <span>Profile</span>
+          <select id="profile-select"></select>
+        </label>
+
+        <label class="field">
+          <span>Job description</span>
+          <textarea id="job" rows="10" placeholder="Paste the full job posting here: title, company, requirements, responsibilities…"></textarea>
+        </label>
+
+        <div class="options">
+          <label class="switch"><input type="checkbox" id="opt-cover"><span class="slider"></span><span class="switch-label">Add a cover letter</span></label>
+          <label class="switch"><input type="checkbox" id="opt-two"><span class="slider"></span><span class="switch-label">Allow 2 pages</span></label>
+        </div>
+
+        <label id="cover-notes-wrap" class="field hidden">
+          <span>Notes for your cover letter <em>(optional)</em></span>
+          <textarea id="cover-notes" rows="3" placeholder="In your own words: why this job, why this company, anything you want mentioned. Leave empty for a general letter."></textarea>
+        </label>
+
+        <button id="generate" class="btn primary big">Generate resume</button>
+      </div>
+
+      <div id="progress" class="card progress hidden">
+        <h2 id="progress-title">Working on it…</h2>
+        <ul id="steps" class="steps"></ul>
+      </div>
+
+      <div id="result" class="result hidden">
+        <div class="result-head">
+          <div>
+            <h1 id="result-title">Your resume</h1>
+            <p id="result-file" class="lead"></p>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="open-resume">Open in Word</button>
+            <button class="btn" id="open-cover">Open cover letter</button>
+            <button class="btn" id="open-folder">Open folder</button>
+            <button class="btn ghost" id="new-resume">New resume</button>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="paper-col">
+            <div class="paper-tabs hidden" id="paper-tabs">
+              <button class="ptab active" data-doc="resume">Resume</button>
+              <button class="ptab" data-doc="cover">Cover letter</button>
+            </div>
+            <article id="paper" class="paper"></article>
+          </div>
+
+          <aside class="side">
+            <div class="card score-card">
+              <div class="score-ring" id="score-ring"><span id="score">0</span><small>/100</small></div>
+              <div>
+                <h3>Match score</h3>
+                <p id="score-note" class="muted"></p>
+              </div>
+            </div>
+
+            <div class="card" id="strengths-card">
+              <h3>Why it fits</h3>
+              <ul id="strengths" class="plain"></ul>
+            </div>
+
+            <div class="card" id="missing-card">
+              <h3>What the job asks for that isn't on your resume</h3>
+              <p class="muted small">If you actually have one of these, describe it in one line and click <b>Update resume</b>. The AI never adds things on its own.</p>
+              <ul id="missing" class="missing"></ul>
+              <label class="check"><input type="checkbox" id="remember" checked> Also remember these in my profile</label>
+              <button class="btn primary" id="update">Update resume</button>
+            </div>
+
+            <div class="card warn hidden" id="unsupported-card">
+              <h3>Double-check these lines</h3>
+              <p class="muted small">The checker couldn't find these in your profile. Fix or remove them in Word before sending.</p>
+              <ul id="unsupported" class="plain"></ul>
+            </div>
+
+            <div class="card" id="changes-card">
+              <h3>What the AI changed</h3>
+              <ul id="changes" class="plain"></ul>
+            </div>
+
+            <div class="card">
+              <h3>Save to GitHub <em class="muted">(optional)</em></h3>
+              <p class="muted small">Keeps a history of every application in your private GitHub repo.</p>
+              <input type="text" id="gh-note" placeholder="Your note, e.g. “Applied via LinkedIn, recruiter: Sara”">
+              <button class="btn" id="gh-save">Save to GitHub</button>
+              <p id="gh-status" class="small"></p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROFILES ============ -->
+    <section id="view-profiles" class="view hidden">
+      <div class="profiles-layout">
+        <aside class="card profile-list-card">
+          <h2>Your profiles</h2>
+          <ul id="profile-list" class="profile-list"></ul>
+          <button class="btn primary" id="new-profile">+ New profile</button>
+        </aside>
+
+        <div id="profile-pane">
+          <!-- New profile -->
+          <div id="profile-new" class="card hidden">
+            <h1>New profile</h1>
+            <p class="lead">Your profile is everything the AI is allowed to use. It never adds anything that isn't here.</p>
+
+            <div class="step">
+              <span class="num">1</span>
+              <div>
+                <h3>Copy this prompt into ChatGPT, or any AI that knows you</h3>
+                <pre id="prompt" class="prompt"></pre>
+                <button class="btn small" id="copy-prompt">Copy prompt</button>
+                <span class="muted small">&nbsp;You can also just paste your current resume's text instead.</span>
+              </div>
+            </div>
+            <div class="step">
+              <span class="num">2</span>
+              <div>
+                <h3>Paste its answer here</h3>
+                <textarea id="paste" rows="10" placeholder="Paste the AI's answer (or your resume text) here…"></textarea>
+              </div>
+            </div>
+            <div class="step">
+              <span class="num">3</span>
+              <div>
+                <h3>Give this profile a name</h3>
+                <input type="text" id="new-name" placeholder="e.g. Electrical, IT, Warehouse">
+                <div class="row">
+                  <button class="btn primary" id="read-profile">Read my profile</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Check sheet / editor -->
+          <div id="profile-edit" class="card hidden">
+            <div class="banner">✓ Check everything below and fix anything that's wrong. Auto Sub Resume only ever uses what's written here.</div>
+            <label class="field"><span>Profile name</span><input type="text" id="edit-name"></label>
+            <div id="editor"></div>
+            <div class="row sticky-actions">
+              <button class="btn primary" id="save-profile">Save profile</button>
+              <button class="btn" id="cancel-edit">Cancel</button>
+              <span class="spacer"></span>
+              <button class="btn danger ghost" id="delete-profile">Delete profile</button>
+            </div>
+
+            <details id="update-from-text" class="update-box">
+              <summary>Update this profile from new text</summary>
+              <p class="muted small">Paste a new answer from your AI (use the same prompt). Then choose to replace the profile or merge the new information into it. You'll check the result before saving.</p>
+              <textarea id="update-paste" rows="6"></textarea>
+              <div class="row">
+                <label class="radio"><input type="radio" name="mode" value="merge" checked> Merge with existing</label>
+                <label class="radio"><input type="radio" name="mode" value="replace"> Replace</label>
+                <button class="btn" id="read-update">Read</button>
+              </div>
+            </details>
+          </div>
+
+          <div id="profile-empty" class="card empty">
+            <h2>No profile selected</h2>
+            <p class="muted">Create a profile to get started. You can keep several, for example one for IT and one for Electrical jobs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section id="view-settings" class="view hidden">
+      <div class="settings">
+        <div class="card">
+          <h2>AI</h2>
+          <p class="muted">Which AI writes your resumes. Gemini has a free plan; Claude and ChatGPT are pay-as-you-go.</p>
+          <label class="field"><span>AI provider</span><select id="provider"></select></label>
+          <label class="field">
+            <span>API key</span>
+            <input type="password" id="api-key" autocomplete="off" placeholder="Paste your key">
+          </label>
+          <p class="small"><a id="key-link" href="#" target="_blank" rel="noopener">How to get a key →</a></p>
+          <div class="row">
+            <button class="btn" id="check-key">Check key</button>
+            <span id="key-status" class="small"></span>
+          </div>
+          <label class="field"><span>Model</span>
+            <select id="model"></select>
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>Where to save your files</h2>
+          <div class="row">
+            <input type="text" id="output-dir" placeholder="Choose a folder…">
+            <button class="btn" id="choose-folder">Choose…</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>GitHub history <em class="muted">(optional)</em></h2>
+          <p class="muted">Needed only for the “Save to GitHub” button. See the README for how to create the token.</p>
+          <label class="field"><span>GitHub token</span><input type="password" id="gh-token" autocomplete="off" placeholder="Paste your GitHub token"></label>
+          <label class="field"><span>Private repo name</span><input type="text" id="gh-repo"></label>
+        </div>
+
+        <div class="row">
+          <button class="btn primary big" id="save-settings">Save settings</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script>window.APP_KEY = "{{APP_KEY}}";</script>
+  <script src="/app.js"></script>
+</body>
+</html>

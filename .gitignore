@@ -1,0 +1,12 @@
+# Your personal data and keys: never upload these
+data/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# System
+.DS_Store
+.vscode/
