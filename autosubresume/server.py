@@ -25,7 +25,8 @@ from .settings import ROOT, hint, load_settings, save_settings
 
 WEB = ROOT / "web"
 STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-          "/app.js": ("app.js", "application/javascript"), "/avatar.png": ("avatar.png", "image/png")}
+          "/app.js": ("app.js", "application/javascript"), "/avatar.png": ("avatar.png", "image/png"),
+          "/logo.png": ("logo.png", "image/png")}
 
 
 class UserError(Exception):

@@ -62,7 +62,9 @@ a { color: var(--link); }
   position: relative; width: 44px; height: 40px; border-radius: 10px; display: grid; place-items: center;
   background: var(--accent); color: var(--on-accent); font-size: 18px; letter-spacing: .02em; box-shadow: var(--shadow);
 }
-/* your round photo, tucked into the logo's bottom-right corner */
+/* the app logo (web/logo.png) */
+.logo { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; box-shadow: var(--shadow); }
+/* your round photo, tucked into the logo's bottom-right corner (no longer used) */
 .mark-badge {
   position: absolute; right: -7px; bottom: -7px; width: 20px; height: 20px;
   border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); background: var(--bg);
