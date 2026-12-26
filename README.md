@@ -3,7 +3,7 @@
 Paste a job description and get a resume tailored to that job, as a Word file.
 
 - **Your profile is set up once.** Paste it, check it, and it's remembered. You can keep several, for example "IT" and "Electrical".
-- **The AI never makes things up.** It uses only what's in your profile. It checks its own work like a recruiter, scores the match, and lists what the job asks for that your resume doesn't show. If you actually have one of those things, type one line and it adds it properly.
+- **It sells your real experience, and never invents.** It presents what's in your profile as strongly as possible for each job (even when you're switching fields), but never makes up jobs, certificates, tools or numbers. It checks its own work like a recruiter, scores the match, and lists what the job asks for that your resume doesn't show. If you actually have one of those things, type one line and it adds it properly.
 - **Optional cover letter.** Write a few notes in your own words, and it writes the letter.
 - **Optional GitHub history.** One button saves each application to your private GitHub repo.
 - **Runs on your own computer.** Your profile and keys stay with you.
@@ -19,7 +19,7 @@ Paste a job description and get a resume tailored to that job, as a Word file.
 
 That's free, with no credit card. The free plan allows a limited number of requests per day, which is enough for a few resumes a day. Each resume uses 2–5 requests.
 
-> **Prefer Claude or ChatGPT?** They're paid, pay-as-you-go, and usually cost cents per resume. Get a key at [console.anthropic.com](https://console.anthropic.com/settings/keys) (Claude) or [platform.openai.com](https://platform.openai.com/api-keys) (ChatGPT), and choose that provider in Settings.
+> **Prefer Claude or ChatGPT?** They're paid, pay-as-you-go. The cheapest good option is Claude with the model **claude-haiku-5-5**, which costs less than 1 cent per resume. Get a key at [console.anthropic.com](https://console.anthropic.com/settings/keys) (Claude) or [platform.openai.com](https://platform.openai.com/api-keys) (ChatGPT), and choose that provider in Settings.
 >
 > **Privacy note:** on Gemini's *free* plan, Google may use what you send to improve its products. The paid options don't train on your data by default.
 
@@ -50,7 +50,7 @@ The first start takes about a minute while it sets itself up. Then your browser 
 1. **Settings:** paste your AI key, click **Check key**, then **choose a folder** for your resumes and click **Save settings**.
 2. **Profiles → New profile:**
    - Click **Copy prompt** and paste it into ChatGPT, or any AI that knows you. You can also skip this and paste your current resume's text.
-   - Paste its answer back, give the profile a name, and click **Read my profile**.
+   - Paste its answer back, give the profile a name, and click **Read my profile**. Text in the prompt's format is read instantly by the app itself, with no AI needed. Anything extra (volunteering, awards, licenses…) goes under **Extra information**.
    - **Check everything on the sheet** and fix anything that's wrong. The app only ever uses what's written there.
    - Click **Save profile**.
 
@@ -58,7 +58,7 @@ The first start takes about a minute while it sets itself up. Then your browser 
 
 1. **New resume:** pick a profile and paste the job description.
 2. Optional: turn on **Add a cover letter** and add a few notes, or turn on **Allow 2 pages**.
-3. Click **Generate resume** and wait about 30–60 seconds.
+3. Click **Generate resume** and wait about 30–90 seconds. A timer shows the progress. If the AI doesn't answer within 90 seconds, the app stops and tells you.
 4. Check the preview, the **match score**, and the list of **what the job asks for that isn't on your resume**.
    - Have one of those things? Type it in one line, then click **Update resume**.
 5. Click **Open in Word**, give it a final read, and send it.
@@ -100,7 +100,8 @@ Each **Save to GitHub** click creates one commit, with a message listing the mat
 | Problem | Fix |
 |---|---|
 | "didn't accept your key" | Copy the key again in Settings, or create a new one |
-| "reached the usage limit" | The free Gemini plan has a daily limit. Try again later, or switch provider |
+| "reached the usage limit" | The free Gemini plan has a daily limit per model. Avoid "preview" models (tiny limits): pick **Recommended** or **gemini-2.5-flash**, try later, or switch to Claude Haiku |
+| "didn't answer within 90 seconds" | The AI service is slow or down. Try again, or pick another model or provider in Settings |
 | "doesn't know that model" | Settings → **Check key** → pick a model from the list |
 | Page says it can't reach Auto Sub Resume | The black window was closed. Double-click the start file again |
 | Dates don't line up on the right in the Mac preview | That's only the quick preview. Open the file in Word, Pages or Google Docs |
@@ -112,7 +113,7 @@ Each **Save to GitHub** click creates one commit, with a message listing the mat
 | File | What it does |
 |---|---|
 | `autosubresume/ai.py` | The **only** file that talks to an AI (Gemini, Claude, OpenAI), using plain HTTPS |
-| `autosubresume/profiles.py` | The profile prompt, reading pasted text, merging, and saving profiles |
+| `autosubresume/profiles.py` | The profile prompt, reading the prompt's format without AI (AI only for other text), merging, and saving profiles |
 | `autosubresume/tailor.py` | The resume writer: write → review → improve, plus "I have this" updates and cover letters |
 | `autosubresume/schemas.py` | The exact shape of every AI answer |
 | `autosubresume/docx_writer.py` | The Word template (edit `STYLE` to change the look) |
