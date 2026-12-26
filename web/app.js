@@ -352,7 +352,7 @@ function renderEditor(p) {
     <label class="field wide"><span>Summary</span><textarea rows="3" data-k="summary">${esc(p.summary)}</textarea></label>
     ${area("Skills (one per line)", p.skills, 'data-k="skills" data-type="lines"', 5)}
     ${area("Languages (one per line)", p.languages, 'data-k="languages" data-type="lines"', 2)}
-    ${area("Extra facts you've added (one per line)", p.extra_facts, 'data-k="extra_facts" data-type="lines"', 2)}
+    ${area("Extra information: volunteering, awards, licenses, anything else (one per line)", p.extra_facts, 'data-k="extra_facts" data-type="lines"', 3)}
   </div></div>`;
   for (const [key, t] of Object.entries(ENTRY_TYPES)) {
     html += `<div class="ed-section" data-sec="${key}"><h3>${t.title}<button class="btn small" data-add="${key}">+ ${t.add}</button></h3>

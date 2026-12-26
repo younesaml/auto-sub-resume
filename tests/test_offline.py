@@ -125,6 +125,72 @@ class ProfileTests(TempData):
             profiles.load_profile("../settings")  # can't escape the profiles folder
 
 
+class StandardFormatTests(unittest.TestCase):
+    """The profile prompt's format is read by the app itself, with no AI."""
+
+    TEXT = """NAME: Sam Rivera
+EMAIL: sam@example.com
+PHONE: unknown
+LOCATION (city, state/country): Alexandria, VA
+LINKS: github.com/sam, linkedin.com/in/sam
+SHORT SUMMARY: Hands-on technician.
+Safety-focused.
+
+SKILLS: Cable routing, pulling, and termination, Safety procedures, Warehouse support (loading, sorting)
+
+EXPERIENCE (repeat for each job/internship, newest first):
+- Title: Cabling Technician
+  Organization: Acme Cabling
+  Location: Alexandria, VA
+  Dates: Jul 2025 – Present
+  What I did and achieved:
+  • Installed low-voltage cabling
+  • Followed safety standards
+- Title: Trainee
+  Organization: Field Work
+  Dates: Before 2025
+
+EDUCATION:
+- Degree / program: Electrical Engineering Technology
+  Institution: NOVA
+  Dates: Current
+
+CERTIFICATES: OSHA 10 – OSHA – 2024; First Aid – Red Cross – 2023
+PROJECTS: unknown
+LANGUAGES: English, French"""
+
+    def test_reads_every_section(self):
+        p = profiles.parse_standard_format(self.TEXT)
+        self.assertEqual(p["name"], "Sam Rivera")
+        self.assertEqual(p["phone"], "")
+        self.assertEqual(p["location"], "Alexandria, VA")
+        self.assertEqual(p["summary"], "Hands-on technician. Safety-focused.")
+        self.assertEqual(p["links"], ["github.com/sam", "linkedin.com/in/sam"])
+        self.assertEqual(p["skills"], ["Cable routing, pulling, and termination", "Safety procedures",
+                                       "Warehouse support (loading, sorting)"])
+        self.assertEqual(len(p["experience"]), 2)
+        self.assertEqual(p["experience"][0]["start"], "Jul 2025")
+        self.assertEqual(p["experience"][0]["end"], "Present")
+        self.assertEqual(p["experience"][0]["bullets"], ["Installed low-voltage cabling", "Followed safety standards"])
+        self.assertEqual(p["experience"][1]["end"], "Before 2025")
+        self.assertEqual(p["education"][0]["institution"], "NOVA")
+        self.assertEqual(p["certificates"][1], {"name": "First Aid", "issuer": "Red Cross", "date": "2023"})
+        self.assertEqual(p["projects"], [])
+        self.assertEqual(p["languages"], ["English", "French"])
+
+    def test_unknown_sections_are_kept_as_extra_information(self):
+        p = profiles.parse_standard_format(self.TEXT + "\nVOLUNTEERING: Red Cross helper 2024\n"
+                                           "AWARDS:\n- Employee of the month\n- Safety award\n"
+                                           "Driver's license: yes")
+        self.assertEqual(p["languages"], ["English", "French"])  # not polluted
+        self.assertEqual(p["extra_facts"], ["Volunteering: Red Cross helper 2024",
+                                            "Awards: Employee of the month; Safety award",
+                                            "Driver's license: yes"])
+
+    def test_other_text_goes_to_the_ai(self):
+        self.assertIsNone(profiles.parse_standard_format("Sam Rivera\nCabling tech at Acme since 2025"))
+
+
 class WriterTests(TempData):
     def test_generate_improves_then_writes_word_files(self):
         fake = FakeAI()

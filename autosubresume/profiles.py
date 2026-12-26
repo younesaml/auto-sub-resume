@@ -57,6 +57,7 @@ RULES:
 - Skills and languages: one item each.
 - headline: their current or target job title if stated, otherwise empty.
 - summary: their summary if given, otherwise empty.
+- extra_facts: anything else relevant that doesn't fit the other fields (volunteering, awards, licenses, availability), one short item each, e.g. "Driver's license: yes".
 
 Answer with JSON only, in exactly this shape:
 """
@@ -125,6 +126,167 @@ def parse_profile(ai, text: str) -> dict:
         raise ValueError("Paste your profile text first.")
     system = PARSE_SYSTEM + schemas.shape(schemas.PROFILE)
     return normalize_profile(ai.ask_json(system, f"PASTED TEXT:\n{text.strip()}", schemas.PROFILE))
+
+
+# ---------- reading the standard format WITHOUT AI ----------
+# The profile prompt always produces "NAME: ...", "EXPERIENCE:" etc., so we can read it ourselves:
+# free, instant, works offline, and can't invent anything.
+
+_TOP_KEYS = {
+    "NAME": "name", "EMAIL": "email", "PHONE": "phone", "LOCATION": "location", "LINKS": "links",
+    "HEADLINE": "headline", "SHORT SUMMARY": "summary", "SUMMARY": "summary", "SKILLS": "skills",
+    "EXPERIENCE": "experience", "EDUCATION": "education", "CERTIFICATES": "certificates",
+    "CERTIFICATIONS": "certificates", "PROJECTS": "projects", "LANGUAGES": "languages",
+}
+_TOP_RE = re.compile(r"^([A-Z][A-Z /]*?[A-Z])\s*(\([^)]*\))?\s*:\s*(.*)$")
+_SUB_RE = re.compile(r"^(?:[-•*]\s*)?([A-Za-z][A-Za-z /]*?)\s*(\([^)]*\))?\s*:\s*(.*)$")
+_BULLET_RE = re.compile(r"^\s*[-•*▪◦]\s+(.*)$")
+_LABEL_RE = re.compile(r"^([A-Za-z][A-Za-z'’ /&-]{1,40}?)\s*(\([^)]*\))?\s*:\s*(.*)$")  # "Driver's license: yes"
+_SUB_FIELDS = {
+    "experience": {"title": "title", "organization": "organization", "company": "organization",
+                   "location": "location", "dates": "dates", "what i did": "bullets", "achievements": "bullets"},
+    "education": {"degree": "degree", "degree / program": "degree", "program": "degree",
+                  "institution": "institution", "school": "institution", "location": "location",
+                  "dates": "dates", "details": "details"},
+}
+_FIRST_FIELD = {"experience": "title", "education": "degree"}
+
+
+def _split_dates(text: str):
+    parts = [p.strip() for p in re.split(r"\s+(?:–|—|-|to)\s+", text, maxsplit=1)]
+    return (parts[0], parts[1]) if len(parts) == 2 else ("", parts[0])
+
+
+def _dash_parts(text: str) -> list:
+    return [p.strip() for p in re.split(r"\s+[–—-]\s+", text)]
+
+
+def parse_standard_format(text: str):
+    """Read text written in the profile prompt's format. Returns a profile, or None if it isn't that format."""
+    lines = [ln.rstrip() for ln in (text or "").splitlines()]
+    raw = {"links": [], "skills": [], "languages": [], "certificates": [], "projects": []}
+    scalars, entries, extra = {}, {"experience": [], "education": []}, []
+    section, field, found = None, None, 0
+
+    for line in lines:
+        s = line.strip()
+        if not s:
+            continue
+        top = _TOP_RE.match(s)
+        if top and top.group(1) in _TOP_KEYS:
+            section, field = _TOP_KEYS[top.group(1)], None
+            found += 1
+            value = top.group(3).strip()
+            if section in ("experience", "education"):
+                continue
+            if section in raw:
+                if value:
+                    raw[section].append(value)
+            else:
+                scalars[section] = value
+            continue
+        # Anything we don't have a field for (VOLUNTEERING:, AWARDS:, Driver's license: ...) is kept
+        # as "extra information" instead of being lost or landing in the wrong section.
+        label = top if (top and top.group(1) not in _TOP_KEYS) else None
+        if not label and section not in ("experience", "education") and not _BULLET_RE.match(line):
+            label = _LABEL_RE.match(s)
+        if label:
+            name = label.group(1).strip()
+            name = name.capitalize() if name.isupper() else name
+            value = label.group(3).strip()
+            extra.append(f"{name}: {value}" if value else f"{name}:")
+            section, field = "extra", None
+            continue
+        if section == "extra":
+            bullet = _BULLET_RE.match(line)
+            item = (bullet.group(1) if bullet else s).strip()
+            extra[-1] = f"{extra[-1]} {item}" if extra[-1].endswith(":") else f"{extra[-1]}; {item}"
+            continue
+        if section in ("experience", "education"):
+            sub = _SUB_RE.match(s)
+            key = sub.group(1).strip().lower() if sub else ""
+            fmap = _SUB_FIELDS[section]
+            name = fmap.get(key) or next((v for k, v in fmap.items() if key.startswith(k)), None)
+            if sub and name:
+                if name == _FIRST_FIELD[section] or not entries[section]:
+                    entries[section].append({})
+                entry = entries[section][-1]
+                value = sub.group(3).strip()
+                if name in ("bullets", "details"):
+                    entry.setdefault(name, [])
+                    if value:
+                        entry[name].append(value)
+                else:
+                    entry[name] = value
+                field = name
+                continue
+            bullet = _BULLET_RE.match(line)
+            if entries[section] and (bullet or field in ("bullets", "details")):
+                target = field if field in ("bullets", "details") else ("bullets" if section == "experience" else "details")
+                entries[section][-1].setdefault(target, []).append((bullet.group(1) if bullet else s).strip())
+            continue
+        if section in raw:
+            bullet = _BULLET_RE.match(line)
+            raw[section].append(bullet.group(1) if bullet else s)
+        elif section in scalars:
+            scalars[section] = (scalars[section] + " " + s).strip()
+
+    if found < 3 or not (scalars.get("name") or entries["experience"]):
+        return None  # doesn't look like our format; let the AI read it
+
+    def items(values, join_lowercase=True):
+        """Split 'a, b, c' lists. Commas inside (brackets) don't split, and a piece starting
+        lowercase ('pulling', 'and installation') stays with the item before it."""
+        out = []
+        for v in values:
+            pieces, buf, depth = [], "", 0
+            for ch in v:
+                depth += ch == "("
+                depth -= ch == ")" and depth > 0
+                if ch in ",;" and depth == 0:
+                    pieces.append(buf)
+                    buf = ""
+                else:
+                    buf += ch
+            pieces.append(buf)
+            for p in (x.strip() for x in pieces):
+                if not p:
+                    continue
+                if join_lowercase and out and p[0].islower():
+                    out[-1] = f"{out[-1]}, {p}"
+                else:
+                    out.append(p)
+        return out
+
+    experience = []
+    for e in entries["experience"]:
+        start, end = _split_dates(e.get("dates", ""))
+        experience.append({"title": e.get("title", ""), "organization": e.get("organization", ""),
+                           "location": e.get("location", ""), "start": start, "end": end,
+                           "bullets": e.get("bullets", [])})
+    education = []
+    for e in entries["education"]:
+        start, end = _split_dates(e.get("dates", ""))
+        education.append({"degree": e.get("degree", ""), "institution": e.get("institution", ""),
+                          "location": e.get("location", ""), "start": start, "end": end,
+                          "details": e.get("details", [])})
+    certificates = []
+    for v in raw["certificates"]:
+        for item in re.split(r";", v):
+            p = _dash_parts(item) + ["", ""]
+            certificates.append({"name": p[0], "issuer": p[1], "date": p[2]})
+    projects = []
+    for v in raw["projects"]:
+        p = _dash_parts(v) + ["", "", ""]
+        projects.append({"name": p[0], "description": p[1], "link": p[2],
+                         "bullets": [p[3]] if _s(p[3]) else []})
+
+    return normalize_profile({
+        **scalars, "links": items(raw["links"], join_lowercase=False), "skills": items(raw["skills"]),
+        "languages": items(raw["languages"]), "experience": experience, "education": education,
+        "certificates": certificates, "projects": projects,
+        "extra_facts": [e for e in extra if not e.endswith(":") and _s(e.split(":", 1)[1])],
+    })
 
 
 def merge_profiles(old: dict, new: dict) -> dict:

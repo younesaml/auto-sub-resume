@@ -384,9 +384,11 @@ def read_profile(body: dict, log) -> dict:
     text = body.get("text", "")
     if not text.strip():
         raise UserError("Paste your profile text first.")
-    client = ai.from_settings(load_settings())
     log("Reading your profile")
-    new = profiles.parse_profile(client, text)
+    # The standard format (from our prompt) is read by the app itself: no AI, no limits.
+    new = profiles.parse_standard_format(text)
+    if new is None:  # some other format (e.g. a pasted resume): let the AI sort it into fields
+        new = profiles.parse_profile(ai.from_settings(load_settings()), text)
     if body.get("merge_into"):
         new = profiles.merge_profiles(profiles.load_profile(body["merge_into"])["profile"], new)
     return {"profile": new}

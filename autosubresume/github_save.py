@@ -51,6 +51,8 @@ def _req(token: str, method: str, path: str, body: dict | None = None):
         return e.code, data
     except urllib.error.URLError as e:
         raise GitHubError(f"Couldn't reach GitHub. Check your internet connection. ({e.reason})") from None
+    except (TimeoutError, OSError):  # includes socket.timeout on Python 3.9
+        raise GitHubError("GitHub took too long to answer. Please try again.") from None
 
 
 def _check(status: int, data: dict, what: str):

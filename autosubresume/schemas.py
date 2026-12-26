@@ -31,7 +31,7 @@ PROJECT = _obj(name=S, description=S, link=S, bullets=LIST_S)
 PROFILE = _obj(
     name=S, headline=S, email=S, phone=S, location=S, links=LIST_S, summary=S, skills=LIST_S,
     experience=_arr(EXPERIENCE), education=_arr(EDUCATION), certificates=_arr(CERTIFICATE),
-    projects=_arr(PROJECT), languages=LIST_S,
+    projects=_arr(PROJECT), languages=LIST_S, extra_facts=LIST_S,
 )
 
 RESUME = _obj(
