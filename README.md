@@ -2,7 +2,7 @@
 
 Paste a job post, get a resume made for that job (Word file + optional cover letter). Runs on your own computer, with a local AI or the AI of your choice.
 
-> **Let's be honest: nobody reads READMEs anymore.** You've got an AI for that.
+> **Let's be honest: nobody likes to reads long stacked text anymore, so fo the sake of that I have written down an AI prompt that you can copy-pasete to your Chatbot who will break it down for you.
 > Copy the block below, paste it into ChatGPT, Claude, Gemini or your own agent, and let it walk you through everything: what this does, how to set it up on *your* computer, and what to do when something goes wrong. Ask it anything.
 
 ```text
