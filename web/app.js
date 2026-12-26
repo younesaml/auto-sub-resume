@@ -92,6 +92,20 @@ async function refresh() {
 // =====================================================================
 $("#opt-cover").addEventListener("change", (e) => $("#cover-notes-wrap").classList.toggle("hidden", !e.target.checked));
 
+// A running clock while the AI works, so you can see it isn't frozen.
+let timer = null;
+function startTimer() {
+  const t0 = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("#elapsed").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  clearInterval(timer);
+  tick();
+  timer = setInterval(tick, 1000);
+}
+function stopTimer() { clearInterval(timer); timer = null; }
+
 function showSteps(log, done = false) {
   $("#steps").innerHTML = log.map((line, i) =>
     `<li class="${!done && i === log.length - 1 ? "current" : ""}">${esc(line)}</li>`).join("");
@@ -113,6 +127,7 @@ $("#generate").addEventListener("click", async () => {
   $("#progress").classList.remove("hidden");
   $("#progress-title").textContent = "Working on your resume…";
   showSteps(["Starting"]);
+  startTimer();
   try {
     const result = await runJob("/api/generate", body, (log) => showSteps(log.length ? log : ["Starting"]));
     showResult(result);
@@ -120,6 +135,7 @@ $("#generate").addEventListener("click", async () => {
     toast(e.message, true);
     $("#form").classList.remove("hidden");
   } finally {
+    stopTimer();
     $("#progress").classList.add("hidden");
     $("#generate").disabled = false;
   }
@@ -241,12 +257,14 @@ $("#update").addEventListener("click", () => {
     $("#progress-title").textContent = "Updating your resume…";
     $("#result").classList.add("hidden");
     showSteps(["Starting"]);
+    startTimer();
     try {
       const r = await runJob("/api/update", { run: current.run, facts, remember: $("#remember").checked }, (log) => showSteps(log.length ? log : ["Starting"]));
       showResult(r);
       toast("Resume updated and saved.");
       if ($("#remember").checked) refresh();
     } finally {
+      stopTimer();
       $("#progress").classList.add("hidden");
       $("#result").classList.remove("hidden");
     }

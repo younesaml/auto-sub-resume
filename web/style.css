@@ -136,6 +136,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .checklist li.done button { display: none; }
 
 /* ---------- progress ---------- */
+.progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.progress-head h2 { margin: 0; }
+.elapsed { font: 600 20px var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
 .steps { list-style: none; padding: 0; margin: 8px 0 0; }
 .steps li { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--muted); }
 .steps li::before { content: "✓"; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--good); color: #fff; font-size: 12px; flex: none; }

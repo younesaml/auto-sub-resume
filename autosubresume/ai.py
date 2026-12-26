@@ -38,7 +38,7 @@ PROVIDERS = {
 }
 
 ANTHROPIC_VERSION = "2026-10-21"
-TIMEOUT = 300  # seconds; the AI can take a while on long resumes
+TIMEOUT = 90  # seconds per AI request; a normal one takes 5–30s, so longer means something is wrong
 
 
 class AIError(Exception):
@@ -54,7 +54,7 @@ def _ssl_context():
         return ssl.create_default_context()
 
 
-MAX_WAIT = 65  # seconds we're willing to wait when the AI says "slow down, try again shortly"
+MAX_WAIT = 20  # seconds we're willing to wait when the AI says "slow down, try again shortly"
 
 
 def _retry_delay(e: urllib.error.HTTPError, detail: dict) -> float:
@@ -75,7 +75,7 @@ def _retry_delay(e: urllib.error.HTTPError, detail: dict) -> float:
 
 def _request(method: str, url: str, headers: dict, body: dict | None = None, label: str = "the AI") -> dict:
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    for attempt in range(3):
+    for attempt in range(2):  # at most one quick retry
         req = urllib.request.Request(url, data=data, method=method,
                                      headers={"Content-Type": "application/json", **headers})
         try:
@@ -88,14 +88,14 @@ def _request(method: str, url: str, headers: dict, body: dict | None = None, lab
                 detail = {}
             # Free plans limit requests per minute. If asked to wait a short while, wait and retry.
             wait = _retry_delay(e, detail) if e.code in (429, 503, 529) else 0
-            if e.code in (429, 503, 529) and attempt < 2 and (0 < wait <= MAX_WAIT or (wait == 0 and e.code != 429)):
-                time.sleep(wait or 10)
+            if e.code in (429, 503, 529) and attempt < 1 and (0 < wait <= MAX_WAIT or (wait == 0 and e.code != 429)):
+                time.sleep(wait or 5)
                 continue
             raise AIError(_friendly_http_error(e.code, detail, label)) from None
         except urllib.error.URLError as e:
             raise AIError(f"Couldn't reach {label}. Check your internet connection. ({e.reason})") from None
         except (TimeoutError, socket.timeout):  # socket.timeout is separate on Python 3.9
-            raise AIError(f"{label} took too long to answer. Please try again.") from None
+            raise AIError(f"{label} didn't answer within 90 seconds. Try again, or pick another model in Settings.") from None
         except ValueError:
             raise AIError(f"{label} sent back something unreadable. Please try again.") from None
     raise AIError(f"{label} is busy right now. Please try again in a minute.")

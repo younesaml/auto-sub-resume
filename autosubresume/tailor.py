@@ -14,10 +14,11 @@ from .profiles import CERTIFICATE_FIELDS, EDUCATION_FIELDS, EXPERIENCE_FIELDS, P
 TARGET_SCORE = 80
 MAX_JOB_CHARS = 20000
 
-HONESTY = """HONESTY RULES (most important):
-- Use ONLY facts found in the candidate PROFILE (including its extra_facts and any NEW FACTS). Never invent employers, job titles, dates, degrees, certificates, skills, tools, numbers or achievements.
-- You MAY rephrase, reorder, shorten, merge or drop content, use strong action verbs, and use the job's own wording when the profile genuinely supports it.
-- If the job asks for something the profile doesn't show, leave it out. The candidate will be told separately."""
+HONESTY = """RULES: EXAGGERATE, NEVER INVENT (most important):
+- Sell the candidate. Present their real experience as strongly and confidently as possible, aimed at THIS job, so they look like a natural fit.
+- You MAY: use confident, active wording ("assisted with installs" -> "performed installations alongside senior technicians"); emphasise responsibility, ownership and impact; name the technical skills their real work naturally involved; frame experience from another field as transferable to this one (e.g. IT -> technician); use the job's own vocabulary; reorder, merge, shorten or drop content.
+- You must NEVER invent: employers, job titles, dates, degrees, certificates, licenses, tools or skills they never mention, or numbers/metrics that aren't in the profile. Facts come ONLY from the PROFILE (including extra_facts and any NEW FACTS).
+- If the job asks for something the profile doesn't show at all, leave it out. The candidate will be told separately."""
 
 LENGTH = {
     1: "LENGTH: must fit on ONE page: roughly 350–475 words in total. At most 4 roles, at most 3 bullets per role, keep bullets to one line where possible.",
@@ -49,7 +50,7 @@ REVIEW_SYSTEM = f"""You are a strict recruiter and an applicant tracking system 
 
 - match_score: 0–100, how well this resume fits this job (requirements, keywords, relevance). Be honest: 85+ means a strong fit.
 - missing: requirements, skills, tools, certifications or qualifications the JOB asks for that the RESUME does not show. Use short names the candidate will recognise (e.g. "OSHA 10 certification", "Fiber optic splicing", "2+ years of experience"). importance is "required" if the job says required/must/minimum, otherwise "nice to have". At most 10, most important first.
-- unsupported: any statement in the RESUME that is NOT backed by the PROFILE (invented skills, numbers, titles, dates). Quote it briefly. Empty list if everything is supported.
+- unsupported: only INVENTED facts in the RESUME: employers, titles, dates, degrees, certificates, licenses, tools/skills, or numbers that appear nowhere in the PROFILE. Confident or stronger wording of real experience is fine and must NOT be listed. Quote each briefly. Empty list if nothing is invented.
 - strengths: 2–4 short reasons this resume fits the job.
 
 Answer with JSON only, in exactly this shape:
