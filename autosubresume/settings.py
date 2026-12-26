@@ -13,9 +13,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULTS = {
-    "provider": "gemini",
-    "keys": {"gemini": "", "claude": "", "openai": ""},
-    "models": {"gemini": "", "claude": "", "openai": ""},  # empty = provider default
+    "provider": "ollama",
+    "keys": {"ollama": "", "gemini": "", "claude": "", "openai": ""},
+    "models": {"ollama": "", "gemini": "", "claude": "", "openai": ""},  # empty = provider default
+    "ollama_url": "http://localhost:11434",
     "output_dir": "",
     "github_token": "",
     "github_repo": "auto-sub-resume-history",

@@ -108,6 +108,7 @@ class App:
                 "output_dir": s["output_dir"],
                 "github_token": hint(s["github_token"]),
                 "github_repo": s["github_repo"],
+                "ollama_url": s["ollama_url"],
             },
             "providers": ai.PROVIDERS,
             "profiles": profiles.list_profiles(),
@@ -120,6 +121,8 @@ class App:
         for k in ("provider", "output_dir", "github_repo"):
             if k in body:
                 updates[k] = body[k]
+        if body.get("ollama_url"):
+            updates["ollama_url"] = ai.local_url(body["ollama_url"])  # local addresses only
         if body.get("provider") and body["provider"] not in ai.PROVIDERS:
             raise UserError("Unknown AI provider.")
         if isinstance(body.get("keys"), dict):  # only overwrite keys the user actually typed
@@ -144,9 +147,10 @@ class App:
         provider = body.get("provider", "gemini")
         if provider not in ai.PROVIDERS:
             raise UserError("Unknown AI provider.")
-        key = body.get("key") or load_settings()["keys"].get(provider, "")
-        models = ai.list_models(provider, key)
-        return {"ok": True, "models": models, "default": ai.PROVIDERS[provider]["default_model"]}
+        s = load_settings()
+        key = body.get("key") or s["keys"].get(provider, "")
+        result = ai.check(provider, key, body.get("ollama_url") or s["ollama_url"])
+        return dict(result, default=ai.PROVIDERS[provider]["default_model"])
 
     # ---------- resumes ----------
     def _output_dir(self) -> Path:

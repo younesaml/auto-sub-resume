@@ -70,7 +70,8 @@ $$("[data-goto]").forEach((b) => b.addEventListener("click", () => show(b.datase
 async function refresh() {
   state = await api("/api/state");
   const s = state.settings;
-  const hasKey = !!s.keys[s.provider];
+  const isLocal = state.providers[s.provider] && !state.providers[s.provider].needs_key;
+  const hasKey = isLocal ? !!s.models[s.provider] : !!s.keys[s.provider];
   const hasFolder = !!s.output_dir;
   const hasProfile = state.profiles.length > 0;
   $("#chk-key").classList.toggle("done", hasKey);
@@ -178,10 +179,17 @@ function showResult(r) {
   $("#missing").innerHTML = missing.map((m, i) => `
     <li>
       <div class="item"><span>${esc(m.item)}</span><span class="badge ${m.importance === "required" ? "required" : ""}">${esc(m.importance)}</span></div>
-      <input type="text" data-i="${i}" placeholder="I have this: describe it in one line (optional)">
+      <span class="why">${esc(WHY[m.kind] || WHY.not_in_profile)}</span>
+      ${m.kind === "lacking" ? "" : `<input type="text" data-i="${i}" placeholder="I have this: describe it in one line (optional)">`}
     </li>`).join("");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+const WHY = {
+  not_in_profile: "Not in your profile. If you have it, add it below.",
+  left_out: "It's in your profile but didn't fit on this resume.",
+  lacking: "Your profile shows you don't meet this yet.",
+};
 
 function fillList(sel, items, cardSel) {
   $(sel).innerHTML = (items || []).map((x) => `<li>${esc(x)}</li>`).join("");
@@ -478,33 +486,60 @@ function fillSettings() {
 function providerChanged() {
   const id = $("#provider").value;
   const p = state.providers[id];
+  const local = !p.needs_key;
+  $("#cloud-fields").classList.toggle("hidden", local);
+  $("#local-fields").classList.toggle("hidden", !local);
   const saved = state.settings.keys[id];
   $("#api-key").value = "";
   $("#api-key").placeholder = saved ? `Saved (${saved}). Paste a new key to replace it.` : "Paste your key";
   $("#key-link").href = p.key_url;
   $("#key-status").textContent = "";
+  $("#ollama-url").value = state.settings.ollama_url || "";
   fillModels(id, modelsCache[id] || []);
+  if (local) checkProvider(true);  // look for Ollama straight away
 }
 
 function fillModels(id, list) {
   const p = state.providers[id];
   const chosen = state.settings.models[id] || "";
   const names = Array.from(new Set([chosen, ...list].filter(Boolean)));
-  $("#model").innerHTML = `<option value="">Recommended (${esc(p.default_model)})</option>` +
-    names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
-  $("#model").value = chosen;
+  const first = p.default_model
+    ? `<option value="">Recommended (${esc(p.default_model)})</option>`
+    : (names.length ? "" : `<option value="">No models found yet. Click Check.</option>`);
+  $("#model").innerHTML = first + names.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("#model").value = chosen || (names[0] && !p.default_model ? names[0] : "");
+}
+
+async function checkProvider(quiet = false) {
+  const provider = $("#provider").value;
+  const local = !state.providers[provider].needs_key;
+  $("#key-status").textContent = "";
+  try {
+    const r = await api("/api/check-key", { provider, key: $("#api-key").value.trim(), ollama_url: $("#ollama-url").value.trim() });
+    modelsCache[provider] = r.models;
+    fillModels(provider, r.models);
+    if (local) {
+      const box = $("#ollama-status");
+      box.textContent = r.message;
+      box.className = "status-box " + (r.ok ? "good" : "bad");
+      $("#ollama-help").classList.toggle("hidden", r.ok);
+    } else {
+      $("#key-status").innerHTML = `<span style="color:var(--good)">${esc(r.message)}</span>`;
+    }
+  } catch (e) {
+    if (local) {
+      $("#ollama-status").textContent = e.message;
+      $("#ollama-status").className = "status-box bad";
+      $("#ollama-help").classList.remove("hidden");
+    } else if (!quiet) {
+      throw e;
+    }
+  }
 }
 
 $("#provider").addEventListener("change", providerChanged);
 
-$("#check-key").addEventListener("click", () => busy($("#check-key"), "Checking…", async () => {
-  const provider = $("#provider").value;
-  $("#key-status").textContent = "";
-  const r = await api("/api/check-key", { provider, key: $("#api-key").value.trim() });
-  modelsCache[provider] = r.models;
-  fillModels(provider, r.models);
-  $("#key-status").innerHTML = `<span style="color:var(--good)">✓ Key works. ${r.models.length} models available.</span>`;
-}));
+$("#check-key").addEventListener("click", () => busy($("#check-key"), "Checking…", () => checkProvider(false)));
 
 $("#choose-folder").addEventListener("click", () => busy($("#choose-folder"), "Choosing…", async () => {
   const r = await api("/api/choose-folder", {});
@@ -521,6 +556,7 @@ $("#save-settings").addEventListener("click", () => busy($("#save-settings"), "S
     github_token: $("#gh-token").value.trim(),
     github_repo: $("#gh-repo").value.trim() || "auto-sub-resume-history",
   };
+  if ($("#ollama-url").value.trim()) body.ollama_url = $("#ollama-url").value.trim();
   state = await api("/api/settings", body);
   await refresh();
   fillSettings();

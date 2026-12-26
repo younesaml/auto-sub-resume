@@ -41,13 +41,13 @@ RESUME = _obj(
     certificates=_arr(CERTIFICATE), projects=_arr(PROJECT), languages=LIST_S,
 )
 
-TAILOR = _obj(company=S, role=S, resume=RESUME, changes=LIST_S)
-REVISE = _obj(resume=RESUME, changes=LIST_S)
-REVIEW = _obj(
-    match_score={"type": "integer"},
-    missing=_arr(_obj(item=S, importance={"type": "string", "enum": ["required", "nice to have"]})),
-    unsupported=LIST_S,
-    strengths=LIST_S,
+# What the AI writes for a resume. Everything else (titles, companies, dates, skills, education,
+# certificates, section order, score, missing items) is done by Python in engine.py / tailor.py.
+# Each rewritten bullet list points back to a real profile job by its id ("exp1", "exp2", …).
+WRITE = _obj(
+    company=S, role=S, headline=S, summary=S,
+    experience=_arr(_obj(id=S, bullets=LIST_S)),
+    changes=LIST_S,
 )
 COVER = _obj(greeting=S, paragraphs=LIST_S)
 

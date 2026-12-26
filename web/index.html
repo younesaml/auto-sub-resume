@@ -110,8 +110,8 @@
             </div>
 
             <div class="card warn hidden" id="unsupported-card">
-              <h3>Double-check these lines</h3>
-              <p class="muted small">The checker couldn't find these in your profile. Fix or remove them in Word before sending.</p>
+              <h3>Fact-check: what the app changed</h3>
+              <p class="muted small">The AI wrote these with things that aren't in your profile, so the app removed them or kept your own wording. If one is actually true, add it to your profile.</p>
               <ul id="unsupported" class="plain"></ul>
             </div>
 
@@ -212,15 +212,39 @@
       <div class="settings">
         <div class="card">
           <h2>AI</h2>
-          <p class="muted">Which AI writes your resumes. Gemini has a free plan; Claude and ChatGPT are pay-as-you-go.</p>
+          <p class="muted">Which AI writes your resumes. The app itself does the matching, scoring and fact-checking; the AI only writes the sentences. Local AI is free and private; Gemini has a free plan; Claude and ChatGPT are pay-as-you-go.</p>
           <label class="field"><span>AI provider</span><select id="provider"></select></label>
-          <label class="field">
-            <span>API key</span>
-            <input type="password" id="api-key" autocomplete="off" placeholder="Paste your key">
-          </label>
-          <p class="small"><a id="key-link" href="#" target="_blank" rel="noopener">How to get a key →</a></p>
+
+          <div id="cloud-fields">
+            <label class="field">
+              <span>API key</span>
+              <input type="password" id="api-key" autocomplete="off" placeholder="Paste your key">
+            </label>
+            <p class="small"><a id="key-link" href="#" target="_blank" rel="noopener">How to get a key →</a></p>
+          </div>
+
+          <div id="local-fields" class="hidden">
+            <div id="ollama-status" class="status-box">Click <b>Check</b> to look for Ollama on this computer.</div>
+            <div id="ollama-help" class="help-box hidden">
+              <h3>Set up local AI (one time)</h3>
+              <ol>
+                <li>Install <b>Ollama</b> from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> and open it.</li>
+                <li>Download a model. In Terminal run one of these (about 3–6 GB, one time):
+                  <pre class="cmd">ollama pull qwen3:8b</pre>
+                  <pre class="cmd">ollama pull qwen3:4b</pre>
+                  <span class="muted small">8B writes better (needs 16 GB RAM); 4B is faster and fits 8 GB machines.</span>
+                </li>
+                <li>Click <b>Check</b> again and pick the model below.</li>
+              </ol>
+            </div>
+            <details class="small">
+              <summary>Advanced: Ollama address</summary>
+              <input type="text" id="ollama-url" placeholder="http://localhost:11434">
+            </details>
+          </div>
+
           <div class="row">
-            <button class="btn" id="check-key">Check key</button>
+            <button class="btn" id="check-key">Check</button>
             <span id="key-status" class="small"></span>
           </div>
           <label class="field"><span>Model</span>
