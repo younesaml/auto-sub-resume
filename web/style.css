@@ -59,8 +59,13 @@ a { color: var(--link); }
 }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-size: 20px; font-weight: 600; }
 .mark {
-  width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--accent); color: var(--on-accent); font-size: 18px; box-shadow: var(--shadow);
+  position: relative; width: 44px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); font-size: 18px; letter-spacing: .02em; box-shadow: var(--shadow);
+}
+/* your round photo, tucked into the logo's bottom-right corner */
+.mark-badge {
+  position: absolute; right: -7px; bottom: -7px; width: 20px; height: 20px;
+  border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); background: var(--bg);
 }
 .tabs { display: flex; gap: 4px; background: rgba(36, 34, 31, .7); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
 .tab {

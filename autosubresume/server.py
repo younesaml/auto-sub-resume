@@ -25,7 +25,7 @@ from .settings import ROOT, hint, load_settings, save_settings
 
 WEB = ROOT / "web"
 STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-          "/app.js": ("app.js", "application/javascript")}
+          "/app.js": ("app.js", "application/javascript"), "/avatar.png": ("avatar.png", "image/png")}
 
 
 class UserError(Exception):
@@ -295,7 +295,7 @@ def make_handler(app: App, port: int):
 
         def _send(self, status: int, body: bytes, ctype: str):
             self.send_response(status)
-            self.send_header("Content-Type", f"{ctype}; charset=utf-8")
+            self.send_header("Content-Type", ctype if ctype.startswith("image/") else f"{ctype}; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
@@ -320,6 +320,8 @@ def make_handler(app: App, port: int):
                 if not self._allowed(api=False):
                     return
                 name, ctype = STATIC[path]
+                if ctype.startswith("image/"):
+                    return self._send(200, (WEB / name).read_bytes(), ctype)
                 text = (WEB / name).read_text(encoding="utf-8")
                 if name == "index.html":
                     text = text.replace("{{APP_KEY}}", app.key)
