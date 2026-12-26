@@ -376,6 +376,8 @@ def validate_text(text: str, profile: dict, job: dict) -> list:
         if a not in p_acr and a not in p_terms and _stem(a) not in p_terms:
             invented.append(a.upper() if a.isalpha() else a)
     for t in dict.fromkeys(key_terms(text)):
+        if re.sub(r"[+#%]", "", t).isdigit():
+            continue  # numbers like "2+" are handled by the number check above
         if t in job_terms and t not in p_terms and t not in p_acr and t not in {x.lower() for x in invented}:
             invented.append(t)
     if invented:

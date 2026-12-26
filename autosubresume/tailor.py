@@ -16,6 +16,7 @@ Works the same with any provider: Ollama (local), Gemini, Claude or OpenAI.
 from __future__ import annotations
 
 import json
+import re
 
 from . import engine, schemas
 from .profiles import CERTIFICATE_FIELDS, EDUCATION_FIELDS, EXPERIENCE_FIELDS, PROJECT_FIELDS, _entries, _list, _s
@@ -124,7 +125,9 @@ def _candidate_block(profile: dict, ranked: list, limits: dict) -> str:
     info = {k: profile.get(k) for k in ("headline", "summary", "skills", "certificates", "extra_facts")
             if profile.get(k)}
     info["education"] = [f"{e['degree']}, {e['institution']}" for e in profile.get("education", [])]
-    return f"CANDIDATE INFORMATION:\n{_j(info)}\n\nCANDIDATE JOBS (most relevant first):\n{_j(jobs)}"
+    ids = ", ".join(j["id"] for j in jobs)
+    return (f"CANDIDATE INFORMATION:\n{_j(info)}\n\nCANDIDATE JOBS (most relevant first):\n{_j(jobs)}\n\n"
+            f"Return one experience entry for EVERY job id: {ids}.")
 
 
 def _job_block(job: dict, job_text: str) -> str:
@@ -179,10 +182,22 @@ def write_resume(ai, profile: dict, job_text: str, pages: int = 1, log=print):
         listing = "\n".join(f"- {where}: \"{text}\" ({'; '.join(p)})" for where, text, p in problems)
         fixed = _clean_draft(ai.ask_json(FIX_SYSTEM.replace("{length}", limits["text"]),
                                          f"{user}\n\nPROBLEMS:\n{listing}", schemas.WRITE))
-        if fixed["experience"] or fixed["summary"]:
-            draft = dict(fixed, changes=draft["changes"] or fixed["changes"])
+        # Keep the good parts of the first draft; take the fixed version only where it gave one.
+        flagged_parts = {where for where, _, _ in problems}
+        for where in ("headline", "summary"):
+            if where in flagged_parts and fixed[where]:
+                draft[where] = fixed[where]
+        fixed_exp = {e["id"]: e["bullets"] for e in fixed["experience"] if e["bullets"]}
+        draft["experience"] = [{"id": e["id"], "bullets": fixed_exp.pop(e["id"])}
+                               if e["id"] in flagged_parts and e["id"] in fixed_exp else e
+                               for e in draft["experience"]]
+        draft["experience"] += [{"id": i, "bullets": b} for i, b in fixed_exp.items()
+                                if i not in {e["id"] for e in draft["experience"]}]
+        draft["changes"] = fixed["changes"] or draft["changes"]
     else:
         log("Checking every line against your profile")
+    # "What the AI changed" notes are checked too (no claiming things that aren't there).
+    draft["changes"] = [c for c in draft["changes"] if not engine.validate_text(c, profile, job)]
 
     # Anything still unsupported: put the user's own wording back and report it.
     flagged = []
@@ -217,6 +232,14 @@ def assemble(profile: dict, job: dict, headline: str, summary: str, experience: 
     """Build the final resume. Skills, education, certificates, projects and languages come straight
     from the profile (ordered by relevance); Python decides which sections to show and in what order."""
     skills = engine.rank_list(profile.get("skills", []), job)
+    # Extra information the job asks for (e.g. "Driver's license: Yes") goes on the resume too.
+    qual = set(job.get("qual_terms", []))
+    for fact in reversed(profile.get("extra_facts", [])):
+        if set(engine.key_terms(fact.split(":", 1)[0])) & qual:
+            m = re.match(r"^(.+?):\s*(yes|y|true|valid)\.?$", fact.strip(), re.I)
+            label = m.group(1).strip() if m else fact.strip()
+            if label.lower() not in {s.lower() for s in skills}:
+                skills.insert(0, label)
     certs = engine.rank_list(profile.get("certificates", []), job, lambda c: f"{c['name']} {c['issuer']}")
     projects = engine.rank_list(profile.get("projects", []), job,
                                 lambda p: " ".join([p["name"], p["description"]] + p["bullets"]))
