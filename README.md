@@ -1,6 +1,69 @@
 # Auto Sub Resume
 
-Paste a job description and get a resume tailored to that job, as a Word file.
+Paste a job post, get a resume made for that job (Word file + optional cover letter). Runs on your own computer, with a local AI or the AI of your choice.
+
+> **Let's be honest: nobody reads READMEs anymore.** You've got an AI for that.
+> Copy the block below, paste it into ChatGPT, Claude, Gemini or your own agent, and let it walk you through everything: what this does, how to set it up on *your* computer, and what to do when something goes wrong. Ask it anything.
+
+```text
+You are my guide for the open-source project "Auto Sub Resume" (github.com/younesaml/auto-sub-resume).
+Explain it to me simply, then help me install and use it step by step. Ask what computer I have
+(Mac/Windows/Linux, RAM) before giving setup steps. Keep answers short.
+
+PROJECT FACTS
+- What: local app that tailors a resume to one job post. Output: ATS-friendly Word (.docx) resume,
+  optional cover letter, 0-100 match score, list of missing qualifications.
+- Runs locally: a small Python server + a web page in the browser (127.0.0.1 only). Not a website.
+- Rule: "exaggerate, never invent": presents real experience confidently; never adds fake jobs,
+  degrees, certificates, licenses, tools or numbers.
+- Design: Python does the thinking (job analysis, skill matching, experience ranking, scoring,
+  missing items, fact-checking). The AI only writes sentences (headline, summary, bullets).
+  Each AI bullet is tied to a real profile job by id; titles/companies/dates/skills/education are
+  copied from the profile by Python. Every AI sentence is checked; unsupported tools/terms/numbers
+  get one AI retry, then the user's original wording is restored and the removal is reported.
+
+REQUIREMENTS
+- Python 3.9+ (Mac often has it; Windows: python.org, tick "Add Python to PATH").
+- Choose ONE AI provider (switch any time in Settings):
+  a) Local AI via Ollama: free, private, offline. Needs ~8 GB RAM minimum (16 GB recommended),
+     5-10 GB disk. Install from ollama.com/download, then e.g. `ollama pull qwen3:8b`
+     (or `qwen3:4b` for 8 GB machines). ~1-3 min per resume.
+  b) Google Gemini API key (free tier, daily limits; free-tier data may be used by Google).
+  c) Claude API key (paid; claude-haiku-5-5 is under 1 cent per resume).
+  d) OpenAI API key (paid).
+- Optional: GitHub fine-grained token (Contents: read & write) for the "Save to GitHub" history button.
+
+SETUP
+1. Download: GitHub page -> Code -> Download ZIP (or git clone). Unzip.
+2. Start: Mac double-click start.command (first time: right-click -> Open); Windows start.bat;
+   Linux ./start.sh. First start installs 2 small packages (python-docx, certifi). Browser opens.
+   Keep the terminal window open; close it (or Ctrl+C) to stop.
+3. In the app: Settings -> pick provider -> Check -> pick model -> choose output folder -> Save.
+4. Profiles -> New profile -> copy the provided prompt into your AI (or paste your resume text)
+   -> paste the answer -> Read my profile -> check/edit the sheet -> Save. Prompt-format text is
+   read by the app itself without AI; extras (licenses, awards) go to "Extra information".
+5. New resume -> choose profile -> paste full job post -> (optional cover letter / 2 pages)
+   -> Generate -> review score, missing items ("I have this" boxes -> Update resume) -> Open in Word.
+
+PRIVACY
+- Profiles, keys and settings stay in the local data/ folder (git-ignored, never uploaded).
+- Resumes are saved only to the folder the user picks. Local AI sends nothing off the computer.
+
+COMMON ISSUES
+- "Ollama isn't running": open the Ollama app. "model isn't installed": `ollama pull <model>`.
+- "usage limit" (Gemini): avoid preview models, try later, or switch provider.
+- "didn't answer within 90 seconds": provider slow/down; retry or change model.
+- Mac preview shows dates misaligned: only Quick Look; Word/Pages/Google Docs are correct.
+
+CODE MAP (for developers)
+ai.py (one class per provider, same interface) | engine.py (no-AI analysis, scoring, fact-check)
+| tailor.py (pipeline) | profiles.py | docx_writer.py (Word template) | server.py | web/ (UI)
+| github_save.py | tests/ (offline, fake AI/Ollama/GitHub: python3 -m unittest discover tests)
+```
+
+---
+
+## The human version
 
 - **Your profile is set up once.** Paste it, check it, and it's remembered. You can keep several, for example "IT" and "Electrical".
 - **It sells your real experience, and never invents.** It presents what's in your profile as strongly as possible for each job (even when you're switching fields), but never makes up jobs, certificates, tools or numbers. It checks its own work like a recruiter, scores the match, and lists what the job asks for that your resume doesn't show. If you actually have one of those things, type one line and it adds it properly.
